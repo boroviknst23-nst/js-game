@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Міні-гра: Злови об'єкт</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #f0f0f0;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background-color: #87ceeb;
+    }
+    #score {
+      font-size: 24px;
+      color: #333;
+      margin-top: 10px;
+    }
+    #restartBtn {
+      display: none;
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Очки: 0</div>
+  <canvas id="gameCanvas" width="500" height="600"></canvas>
+  <button id="restartBtn">Грати ще раз</button>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreDiv = document.getElementById('score');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let player, objects, score, gameInterval, spawnInterval, gameRunning;
+
+    function initGame() {
+      // Ініціалізація змінних
+      player = {
+        width: 80,
+        height: 20,
+        x: canvas.width / 2 - 40,
+        y: canvas.height - 30,
+        speed: 7
+      };
+      objects = [];
+      score = 0;
+      scoreDiv.innerText = "Очки: " + score;
+      gameRunning = true;
+      restartBtn.style.display = 'none';
+
+      // Запуск циклу гри
+      gameLoop();
+
+      // Генерація об'єктів
+      spawnInterval = setInterval(spawnObject, 1200);
+    }
+
+    const keys = { left: false, right: false };
+
+    document.addEventListener('keydown', (e) => {
+      if(e.key === 'ArrowLeft') keys.left = true;
+      if(e.key === 'ArrowRight') keys.right = true;
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if(e.key === 'ArrowLeft') keys.left = false;
+      if(e.key === 'ArrowRight') keys.right = false;
+    });
+
+    function spawnObject() {
+      const objectSize = 20;
+      const x = Math.random() * (canvas.width - objectSize);
+      objects.push({ x, y: 0 });
+    }
+
+    function update() {
+      if(!gameRunning) return;
+
+      // Рух гравця
+      if(keys.left && player.x > 0) player.x -= player.speed;
+      if(keys.right && player.x + player.width < canvas.width) player.x += player.speed;
+
+      // Рух об'єктів
+      for(let i = 0; i < objects.length; i++) {
+        objects[i].y += 4;
+
+        // Колізія
+        if(objects[i].y + 20 >= player.y &&
+           objects[i].x + 20 >= player.x &&
+           objects[i].x <= player.x + player.width) {
+          score++;
+          scoreDiv.innerText = "Очки: " + score;
+          objects.splice(i, 1);
+          i--;
+        } else if(objects[i].y > canvas.height) {
+          // Гра закінчена
+          endGame();
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Малюємо гравця
+      ctx.fillStyle = 'red';
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // Малюємо об'єкти
+      ctx.fillStyle = 'gold';
+      objects.forEach(obj => ctx.fillRect(obj.x, obj.y, 20, 20));
+    }
+
+    function gameLoop() {
+      if(!gameRunning) return;
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      clearInterval(spawnInterval);
+      restartBtn.style.display = 'inline-block';
+    }
+
+    restartBtn.addEventListener('click', () => {
+      initGame();
+    });
+
+    // Старт гри
+    initGame();
+  </script>
+</body>
+</html>
